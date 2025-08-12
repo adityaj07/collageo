@@ -1,13 +1,13 @@
 import CollageScreen from "@/screens/CollageScreen";
+import CreateScreen from "@/screens/CreateScreen";
+import EditsScreen from "@/screens/EditsScreen";
 import HomeScreen from "@/screens/HomeScreen";
 import TemplatePreviewScreen from "@/screens/TemplatePreviewScreen";
+import { Ionicons } from "@expo/vector-icons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import CreateScreen from "@/screens/CreateScreen";
-import EditsScreen from "@/screens/EditsScreen";
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -80,8 +80,10 @@ export default function AppNavigator() {
         component={CreateScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabBarIcon name="add-outline" focused={focused} />
+            <TabBarIcon name="add-outline" focused={focused} isPlus />
           ),
+          tabBarLabel: "",
+          headerShown: false,
         }}
       />
 
@@ -119,12 +121,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   plusIconContainer: {
-    width: 50,
-    height: 50,
+    width: 70,
+    height: 70,
     backgroundColor: "#FF5A5F",
     alignItems: "center",
     justifyContent: "center",
     marginTop: -20,
+    borderRadius: 50,
   },
   tabBarLabel: {
     fontSize: 12,
