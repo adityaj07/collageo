@@ -1,0 +1,38 @@
+[4.0K]  .
+├── [4.0K]  assets
+│   ├── [4.0K]  fonts
+│   │   └── [ 91K]  SpaceMono-Regular.ttf
+│   └── [4.0K]  images
+│       ├── [ 17K]  adaptive-icon.png
+│       ├── [1.4K]  favicon.png
+│       ├── [ 22K]  icon.png
+│       ├── [5.0K]  partial-react-logo.png
+│       ├── [ 14K]  react-logo@2x.png
+│       ├── [ 21K]  react-logo@3x.png
+│       ├── [6.2K]  react-logo.png
+│       └── [ 17K]  splash-icon.png
+├── [4.0K]  components
+├── [4.0K]  constants
+├── [4.0K]  navigation
+│   └── [3.1K]  AppNavigator.tsx
+├── [4.0K]  screens
+│   ├── [ 258]  CollageScreen.tsx
+│   ├── [ 248]  CreateScreen.tsx
+│   ├── [ 252]  EditsScreen.tsx
+│   ├── [ 249]  HomeScreen.tsx
+│   └── [ 275]  TemplatePreviewScreen.tsx
+├── [4.0K]  types
+├── [4.0K]  utils
+├── [ 613]  app.json
+├── [ 247]  App.tsx
+├── [ 237]  eslint.config.js
+├── [ 110]  expo-env.d.ts
+├── [ 311]  index.ts
+├── [1.4K]  package.json
+├── [307K]  pnpm-lock.yaml
+├── [  20]  pnpm-workspace.yaml
+├── [1.7K]  README.md
+├── [   0]  tree.txt
+└── [ 206]  tsconfig.json
+
+10 directories, 26 files
