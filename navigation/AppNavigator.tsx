@@ -94,7 +94,7 @@ export default function AppNavigator() {
           tabBarIcon: ({ focused }) => (
             <TabBarIcon name="folder-outline" focused={focused} />
           ),
-          tabBarLabel: "Home",
+          tabBarLabel: "My Works",
           headerShown: false,
         }}
       />
