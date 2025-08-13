@@ -1,15 +1,24 @@
+import { ASPECT_RATIOS, AspectRatioT } from "@/constants/data";
 import { GridLayout } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
+import * as ImagePicker from "expo-image-picker";
+import * as MediaLibrary from "expo-media-library";
 import React, { useRef, useState } from "react";
 import {
+  Alert,
   Dimensions,
+  FlatList,
   Image,
+  Modal,
+  PanResponder,
   StyleSheet,
+  Text,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { captureRef } from "react-native-view-shot";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const CANVAS_SIZE = SCREEN_WIDTH * 0.8;
@@ -31,6 +40,9 @@ const CollageScreen = () => {
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [selectedRatio, setSelectedRatio] = useState<number | null>(null);
+  const [selectedContainerIndex, setSelectedContainerIndex] = useState<
+    number | null
+  >(null);
   const [cropPosition, setCropPosition] = useState({
     top: 0,
     bottom: 0,
@@ -39,10 +51,76 @@ const CollageScreen = () => {
   });
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
 
-  const pickImage = (index: number) => {
-    console.log(`Pick image for container ${index}`);
-    // Add your image picker logic here
+  const pickImage = async (containerIndex: number) => {
+    const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permissionResult.granted) {
+      Alert.alert(
+        "Permission Denied",
+        "Permission to access gallery is required."
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: false,
+      quality: 1,
+    });
+
+    if (!result.canceled) {
+      setPreviewImage(result.assets[0].uri);
+      setSelectedContainerIndex(containerIndex);
+      setModalVisible(true);
+    }
   };
+
+  const createPanResponder = (edge: "top" | "bottom" | "left" | "right") =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, gestureState) => {
+        setCropPosition((prev) => {
+          const maxCrop =
+            edge === "top" || edge === "bottom"
+              ? (SCREEN_HEIGHT * 0.7 - 150) * 0.4
+              : (SCREEN_WIDTH - 80) * 0.4;
+
+          const minCrop = 0;
+          let newValue =
+            prev[edge] +
+            (edge === "top" || edge === "left"
+              ? -gestureState.dy
+              : gestureState.dy);
+
+          if (edge === "left" || edge === "right") {
+            newValue =
+              prev[edge] +
+              (edge === "left" ? -gestureState.dx : gestureState.dx);
+          }
+          newValue = Math.max(minCrop, Math.min(newValue, maxCrop));
+
+          if (
+            edge === "top" &&
+            prev.bottom + newValue > (SCREEN_HEIGHT * 0.7 - 150) * 0.8 - 50
+          )
+            return prev;
+          if (
+            edge === "bottom" &&
+            prev.top + newValue > (SCREEN_HEIGHT * 0.7 - 150) * 0.8 - 50
+          )
+            return prev;
+          if (edge === "left" && prev.right + newValue > SCREEN_WIDTH - 80 - 50)
+            return prev;
+          if (edge === "right" && prev.left + newValue > SCREEN_WIDTH - 80 - 50)
+            return prev;
+          return { ...prev, [edge]: newValue };
+        });
+      },
+    });
+
+  const topPanResponder = createPanResponder("top");
+  const bottomPanResponder = createPanResponder("bottom");
+  const leftPanResponder = createPanResponder("left");
+  const rightPanResponder = createPanResponder("right");
 
   const renderLayout = () => {
     // Create proper mapping for container IDs to array indices
@@ -185,6 +263,100 @@ const CollageScreen = () => {
     }
   };
 
+  const renderAspectRatioItem = ({ item }: { item: AspectRatioT }) => (
+    <TouchableOpacity
+      style={[
+        styles.ratioItem,
+        selectedRatio === item.ratio &&
+          item.ratio !== null &&
+          styles.selectedRatioItem,
+        item.name === "Free Crop" &&
+          selectedRatio === null &&
+          styles.selectedRatioItem,
+      ]}
+      onPress={() => {
+        if (item?.name == "Free Crop") {
+          setSelectedRatio(null);
+        } else {
+          setSelectedRatio(item.ratio);
+          setCropPosition({ top: 0, bottom: 0, left: 0, right: 0 });
+        }
+      }}
+    >
+      <Ionicons
+        name={item.icon}
+        size={24}
+        color={
+          selectedRatio === item.ratio ||
+          (item.name === "Free Crop" && selectedRatio === null)
+            ? "#FF5A5F"
+            : "#888"
+        }
+      />
+      <Text
+        style={[
+          styles.ratioLabel,
+          selectedRatio === item.ratio ||
+          (item.name === "Free Crop" && selectedRatio === null)
+            ? styles.selectedRatioLabel
+            : {},
+        ]}
+      >
+        {item.name}
+      </Text>
+    </TouchableOpacity>
+  );
+
+  const applyImage = () => {
+    if (previewImage && selectedContainerIndex !== null) {
+      const newImages = [...images];
+      newImages[selectedContainerIndex] = previewImage;
+      setImages(newImages);
+      setModalVisible(false);
+      setPreviewImage(null);
+      setSelectedRatio(null);
+      setCropPosition({ top: 0, bottom: 0, left: 0, right: 0 });
+    }
+  };
+
+  const handleDownload = async () => {
+    if (images.some((image) => image === null)) {
+      Alert.alert(
+        "Incomplete collage",
+        "Please add images to all conatiners before downloading."
+      );
+      return;
+    }
+
+    const permissionResult = await MediaLibrary.requestPermissionsAsync();
+    if (!permissionResult.granted) {
+      Alert.alert(
+        "Permission Denied :(",
+        "Permission to access media library is required to save the collage."
+      );
+      return;
+    }
+
+    try {
+      setIsDownloading(true);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      if (!layoutRef.current) {
+        throw new Error("Layout reference is not set.");
+      }
+      const uri = await captureRef(layoutRef, {
+        format: "png",
+        quality: 1,
+      });
+      await MediaLibrary.saveToLibraryAsync(uri);
+      Alert.alert("Success", "Collage has been saved to your gallery.");
+    } catch (error) {
+      console.log("Error: ", error);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Top Bar */}
@@ -200,7 +372,7 @@ const CollageScreen = () => {
           <TouchableOpacity>
             <Ionicons name={"arrow-redo-outline"} size={24} color={"#000"} />
           </TouchableOpacity>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={handleDownload}>
             <Ionicons name={"download-outline"} size={24} color={"#000"} />
           </TouchableOpacity>
         </View>
@@ -210,6 +382,94 @@ const CollageScreen = () => {
       <View style={[styles.canvasArea, isDownloading && styles.noBackground]}>
         {renderLayout()}
       </View>
+
+      {/* Modal */}
+      <Modal visible={modalVisible} animationType="slide" transparent>
+        <View style={styles.modalContainer}>
+          <View style={styles.modalContent}>
+            <View style={styles.previewContainer}>
+              {previewImage && (
+                <View
+                  style={[
+                    styles.imageWrapper,
+                    selectedRatio !== null && { aspectRatio: selectedRatio },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.cropContainer,
+                      selectedRatio === null && {
+                        width:
+                          SCREEN_WIDTH -
+                          80 -
+                          (cropPosition.left + cropPosition.right),
+                        height:
+                          (SCREEN_HEIGHT * 0.7 - 150) * 0.8 -
+                          (cropPosition.top + cropPosition.bottom),
+                        top: cropPosition.top,
+                        left: cropPosition.left,
+                      },
+                    ]}
+                  >
+                    <Image
+                      style={[
+                        styles.previewImage,
+                        selectedRatio !== null
+                          ? { aspectRatio: selectedRatio }
+                          : { width: "100%", height: "100%" },
+                      ]}
+                      source={{ uri: previewImage }}
+                    />
+                  </View>
+                  {selectedRatio === null && (
+                    <>
+                      <View
+                        style={[styles.cropHandle, styles.topHandle]}
+                        {...topPanResponder.panHandlers}
+                      >
+                        <View style={styles.handleLine} />
+                      </View>
+                      <View
+                        style={[styles.cropHandle, styles.bottomHandle]}
+                        {...bottomPanResponder.panHandlers}
+                      >
+                        <View style={styles.handleLine} />
+                      </View>
+                      <View
+                        style={[styles.cropHandle, styles.leftHandle]}
+                        {...leftPanResponder.panHandlers}
+                      >
+                        <View style={styles.handleLine} />
+                      </View>
+                      <View
+                        style={[styles.cropHandle, styles.rightHandle]}
+                        {...rightPanResponder.panHandlers}
+                      >
+                        <View style={styles.handleLine} />
+                      </View>
+                    </>
+                  )}
+                </View>
+              )}
+            </View>
+
+            <View style={styles.ratioContainer}>
+              <FlatList
+                horizontal
+                data={ASPECT_RATIOS}
+                renderItem={renderAspectRatioItem}
+                keyExtractor={(item) => item.name}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.ratioList}
+              />
+            </View>
+
+            <TouchableOpacity style={styles.confirmButton} onPress={applyImage}>
+              <Ionicons name="checkmark" size={24} color="#FFF" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
