@@ -9,7 +9,11 @@ import {
   GRID_LAYOUTS,
   TEMPLATES,
 } from "@/constants/layouts";
+import { DesignOption, GridLayout, Template } from "@/types";
+import { HomStackParamList } from "@/types/navigation";
 import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React from "react";
 import {
   FlatList,
@@ -22,7 +26,21 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+type NavProp = NativeStackNavigationProp<HomStackParamList, "HomeMain">;
+
 const HomeScreen = () => {
+  const navigation = useNavigation<NavProp>();
+
+  const handleGridSelect = (grid: GridLayout) => {
+    navigation.navigate("Collage", {
+      selectedGrid: grid,
+    });
+  };
+
+  const handleDesignOptionSelect = (item: DesignOption) => {};
+
+  const handleTemplateSection = (item: Template) => {};
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView>
@@ -121,7 +139,7 @@ const HomeScreen = () => {
         <TemplateCardSection
           sectionName={"Spring story"}
           templateData={TEMPLATES}
-          onPress={() => handleTemplateSection(item)}
+          onPress={handleTemplateSection}
         />
         {/* Spring story section ends here  */}
 
@@ -129,7 +147,7 @@ const HomeScreen = () => {
         <TemplateCardSection
           sectionName={"Happy Birthday Card"}
           templateData={BIRTHDAY_TEMPLATES}
-          onPress={() => handleTemplateSection(item)}
+          onPress={handleTemplateSection}
         />
         {/* Birthday card section ends*/}
       </ScrollView>

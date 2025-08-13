@@ -15,7 +15,7 @@ const TemplateCardSection = ({
   templateData,
 }: {
   sectionName: string;
-  onPress: () => void;
+  onPress: (item: Template) => void;
   templateData: Template[];
 }) => {
   return (
@@ -34,7 +34,7 @@ const TemplateCardSection = ({
         data={templateData}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <TemplateItem item={item} onPress={onPress} />
+          <TemplateItem item={item} onPress={() => onPress(item)} />
         )}
       />
     </View>

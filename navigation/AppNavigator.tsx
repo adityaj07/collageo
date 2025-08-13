@@ -14,7 +14,11 @@ const Stack = createNativeStackNavigator();
 
 const HomStack = () => {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator
+      screenOptions={{
+        animation: "fade_from_bottom",
+      }}
+    >
       <Stack.Screen
         name="HomeMain"
         component={HomeScreen}
